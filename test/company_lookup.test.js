@@ -21,7 +21,7 @@ test('destination diagnostic reports only a numeric destination and URI format',
 
 test('matches cached numbers and retains generic greeting behavior', () => {
   const cache = clients({ companyNumber: '09 555 1234', companyName: ' Example Cafe ' });
-  assert.deepEqual(lookupBusiness('sip:+6495551234@pbx.example', cache), { name: 'Example Cafe' });
+  assert.deepEqual(lookupBusiness('sip:+6495551234@pbx.example', cache), { id: '0', name: 'Example Cafe' });
   assert.equal(lookupBusiness('sip:1001@pbx.example', cache), null);
   assert.equal(lookupBusiness('sip:+6495551235@pbx.example', cache), null);
 });
@@ -64,7 +64,7 @@ test('snapshot cache reports initialization and updates, then fails closed on li
   onSnapshot({ docs: [doc('b', { companyNumber: '09 555 1234', companyName: 'New' })] });
   assert.equal(log.mock.calls[2].arguments[0], 'Firebase client cache updated: 1 clients, 0 SIP-enabled');
   assert.equal(cache.isCurrent(previous), false);
-  assert.deepEqual(cache.lookup('sip:095551234@pbx.example'), { name: 'New' });
+  assert.deepEqual(cache.lookup('sip:095551234@pbx.example'), { id: 'b', name: 'New' });
   onError(new Error('listener unavailable'));
   assert.throws(() => cache.getClients(), /not ready/);
   assert.equal(changes, 3);

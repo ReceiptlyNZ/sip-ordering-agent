@@ -47,20 +47,21 @@ function defaultFirestore() {
 function lookupBusiness(to, clients) {
   const number = dialledNumber(to);
   if (!number) return null;
-  const matches = [...clients.values()].filter(
-    (client) => normalizePhone(client.companyNumber) === number,
+  const matches = [...clients.entries()].filter(
+    ([, client]) => normalizePhone(client.companyNumber) === number,
   );
   if (matches.length > 1) {
     throw new Error('Dialled number matches more than one Firebase client');
   }
   if (matches.length === 0) return null;
 
-  const name = matches[0].companyName;
+  const [id, client] = matches[0];
+  const name = client.companyName;
   if (typeof name !== 'string' || !name.trim() ||
       name.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(name)) {
     throw new Error('Matched Firebase client has an invalid companyName');
   }
-  return { name: name.trim() };
+  return { id, name: name.trim() };
 }
 
 function createClientCache({ db = defaultFirestore(), onChange = () => {} } = {}) {
@@ -113,4 +114,4 @@ function createClientCache({ db = defaultFirestore(), onChange = () => {} } = {}
   };
 }
 
-module.exports = { createClientCache, describeSipDestination, dialledNumber, lookupBusiness, normalizePhone };
+module.exports = { createClientCache, defaultFirestore, describeSipDestination, dialledNumber, lookupBusiness, normalizePhone };

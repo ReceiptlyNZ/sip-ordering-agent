@@ -28,7 +28,8 @@ production-ready replacement for PJSIP.
 - A Gemini Live model enabled for the API key. Model and voice availability
   depend on the Google account; configure them if the defaults are unavailable.
 - Google Application Default Credentials with read access to Firestore
-  `Clients` documents. Set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a
+  `Clients` documents and write access to each client's `AITokens/summary`
+  and its `history`. Set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a
   service-account JSON file in `.env`, or provide credentials through the host
   environment. Keep production credentials outside the project and do not
   commit them. The local `serviceAccountKey.json` is ignored by Git.
@@ -79,6 +80,13 @@ skipped instead of overwritten. Disabling or deleting a client, or clearing its 
 removes its managed route; changing its number updates that route.
 The startup log reports when the cache is initialized and the total and
 SIP-enabled client counts; subsequent snapshots report updated counts.
+
+For matched calls, Gemini Live usage metadata is recorded in the existing client
+AI usage history as `sip_call`, at NZ$4 per million total tokens. A failed
+write or an unmatched call is logged; usage cannot be attributed without a
+matched client. Billing depends on the client's existing AI-costing flag and
+the invoice path's AI rules. Check Gemini usage reporting and logs before
+relying on these records for production invoices.
 
 To configure the custom destination in FreePBX, append the following to
 `extensions_custom.conf` using Config Edit, without replacing existing content:

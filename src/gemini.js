@@ -11,12 +11,13 @@ const SYSTEM_INSTRUCTION = [
 ].join(' ');
 
 class GeminiSession {
-  constructor(config, { onAudio, onInterrupted, onTurnComplete, onFailure }, business) {
+  constructor(config, { onAudio, onInterrupted, onTurnComplete, onFailure, onUsage }, business) {
     this.config = config;
     this.onAudio = onAudio;
     this.onInterrupted = onInterrupted;
     this.onTurnComplete = onTurnComplete;
     this.onFailure = onFailure;
+    this.onUsage = onUsage;
     this.business = business;
     this.socket = null;
     this.closed = false;
@@ -32,6 +33,7 @@ class GeminiSession {
       const socket = new WebSocket(url);
       this.socket = socket;
       let settled = false;
+      let receivedUsage = false;
       const timer = setTimeout(() => fail(new Error('Gemini Live setup timed out')), 20000);
 
       const fail = (error) => {
@@ -88,6 +90,10 @@ class GeminiSession {
           fail(new Error('Gemini Live returned invalid JSON'));
           return;
         }
+        if (message.usageMetadata) {
+          receivedUsage = true;
+          this.onUsage(message.usageMetadata);
+        }
         if (message.error) {
           fail(new Error('Gemini Live reported an API error'));
           return;
@@ -118,7 +124,12 @@ class GeminiSession {
         if (content?.turnComplete) this.onTurnComplete();
       });
       socket.on('error', () => fail(new Error('Gemini Live connection failed')));
-      socket.on('close', () => fail(new Error('Gemini Live disconnected')));
+      socket.on('close', () => {
+        if (settled && this.business && !receivedUsage) {
+          console.error('Gemini Live closed without usage metadata for a matched client');
+        }
+        fail(new Error('Gemini Live disconnected'));
+      });
     });
   }
 

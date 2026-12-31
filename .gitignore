@@ -1,0 +1,7 @@
+node_modules/
+serviceAccountKey.json
+.env
+.env.*
+!.env.example
+.freepbx-sync-state.json
+.freepbx-sync-state.json.tmp

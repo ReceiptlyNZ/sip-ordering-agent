@@ -2,7 +2,8 @@ const { NodeUserAgent } = require('zerosip');
 const { alawToPCM, ulawToPCM } = require('g711');
 const { loadConfig } = require('./config');
 const { GeminiSession } = require('./gemini');
-const { createClientCache, describeSipDestination } = require('./company_lookup');
+const { createClientCache, defaultFirestore, describeSipDestination } = require('./company_lookup');
+const { createUsageRecorder } = require('./usage');
 const { FreePBX } = require('./freepbx');
 const { createRouteSync } = require('./route_sync');
 
@@ -45,6 +46,7 @@ function decodeAudio(frame) {
 
 function main() {
   const config = loadConfig();
+  const recordUsage = createUsageRecorder(defaultFirestore());
   const ua = new NodeUserAgent(`${config.bindAddress}:${config.sipPort}`);
   let diagnoseDestination = process.env.SIP_DIAGNOSE_DESTINATION === '1';
   let routeSync;
@@ -152,6 +154,15 @@ function main() {
           }
         },
         onFailure: (error) => failCall(session, error),
+        onUsage: (metadata) => {
+          if (!business) {
+            console.error('Cannot record Gemini Live usage: call has no matched client');
+            return;
+          }
+          recordUsage(business.id, config.model, metadata).catch((error) => {
+            console.error(`Could not record Gemini Live usage for client ${business.id}: ${error.message}`);
+          });
+        },
       }, business);
       await session.gemini.connect();
       if (session.closed) return;
